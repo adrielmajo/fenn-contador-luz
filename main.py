@@ -27,8 +27,37 @@ try:
 except ImportError:  # pragma: no cover
     psutil = None
 
+import i18n
+
 app = fenn.Plugin()
 NO_WINDOW = 0x08000000
+EN = {
+    "barata": "cheap", "media": "average", "cara": "pricey",
+    "mañana ": "tomorrow ", "{pre}a las {h}": "{pre}at {h}",
+    "Sin precios todavía.": "No prices yet.",
+    "Hoy {eur}": "Today {eur}",
+    "{w} W · luz {lv}": "{w} W · power {lv}",
+    "Ahora la luz está cara. Baja {when} ({c} cént/kWh).": "Power is pricey right now. It drops {when} ({c} c/kWh).",
+    "Ahora la luz está barata: buen momento para renders, descargas o actualizaciones.":
+        "Power is cheap right now: a good time for renders, downloads or updates.",
+    "Precio medio. La próxima hora barata es {when}.": "Average price. The next cheap hour is {when}.",
+    "Precio medio.": "Average price.",
+    " La más barata: {when} ({c} cént).": " Cheapest: {when} ({c} c).",
+    "real": "real", "estimada": "estimated",
+    "AHORA": "NOW", "{eur}/hora": "{eur}/hour",
+    "PRECIO": "PRICE", "{c} cént": "{c} c",
+    "kWh · luz {lv}": "kWh · {lv}", "kWh · sin conexión": "kWh · offline",
+    "HOY": "TODAY", "ESTE MES": "THIS MONTH",
+    "Precio PVPC por horas": "Hourly PVPC price",
+    "Hoy": "Today", "Mañana": "Tomorrow",
+    "CPU {c} W · GPU {g} W ({src}) · fuente {e} %": "CPU {c} W · GPU {g} W ({src}) · PSU {e} %",
+    "Monitores ({w} W)": "Monitors ({w} W)",
+    "Estimación. Ajusta los vatios en config.json (botón de engranaje). Precios: Red Eléctrica (PVPC).":
+        "Estimate. Adjust the watts in config.json (gear button). Prices: Red Eléctrica (PVPC, Spain).",
+    "Actualizar precios": "Refresh prices",
+    "Abrir config.json": "Open config.json",
+}
+T = i18n.Lang(app, EN)
 
 DEFAULTS = {
     "cpu_ppt_w": 76,        # Ryzen 5 5600X package power at full load
@@ -50,11 +79,13 @@ last_fetch = {"day": "", "tomorrow": "", "at": 0.0, "error": ""}
 
 
 def eur(x, d=2):
+    if T.is_en:
+        return f"€{x:,.{d}f}"
     return f"{x:,.{d}f} €".replace(",", "X").replace(".", ",").replace("X", ".")
 
 
 def num(x, d=2):
-    return f"{x:.{d}f}".replace(".", ",")
+    return f"{x:.{d}f}" if T.is_en else f"{x:.{d}f}".replace(".", ",")
 
 
 # ------------------------------------------------------------------ prices
@@ -198,15 +229,15 @@ def best_hours():
 
 def when_txt(h):
     today = dt.date.today()
-    pre = "" if h.date() == today else "mañana "
-    return f"{pre}a las {h.hour:02d}:00"
+    pre = "" if h.date() == today else T("mañana ")
+    return T("{pre}a las {h}", pre=pre, h=f"{h.hour:02d}:00")
 
 
 def bars(day, width=520, height=86):
     vals = day_prices(day)
     known = [v for v in vals if v is not None]
     if not known:
-        return fenn.text("Sin precios todavía.", color="faint")
+        return fenn.text(T("Sin precios todavía."), color="faint")
     top = max(known) * 1.08
     bw = width / 24
     shapes = []
@@ -244,22 +275,22 @@ def draw():
     app.tile(fenn.row([
         fenn.icon("lightning", size=26, color=LEVEL_COLOR[lv], fill=True),
         fenn.column([
-            fenn.text(f"Hoy {eur(hoy_eur)}", bold=True),
-            fenn.text(f"{w:.0f} W · luz {lv}", size="small", color="dim"),
+            fenn.text(T("Hoy {eur}", eur=eur(hoy_eur)), bold=True),
+            fenn.text(T("{w} W · luz {lv}", w=f"{w:.0f}", lv=T(lv)), size="small", color="dim"),
         ], gap=0),
     ], gap=8, align="center"))
 
     nxt, cheapest = best_hours()
     if lv == "cara" and nxt:
-        tip = f"Ahora la luz está cara. Baja {when_txt(nxt[0])} ({num(nxt[1] * 100, 1)} cént/kWh)."
+        tip = T("Ahora la luz está cara. Baja {when} ({c} cént/kWh).", when=when_txt(nxt[0]), c=num(nxt[1] * 100, 1))
     elif lv == "barata":
-        tip = "Ahora la luz está barata: buen momento para renders, descargas o actualizaciones."
+        tip = T("Ahora la luz está barata: buen momento para renders, descargas o actualizaciones.")
     elif nxt:
-        tip = f"Precio medio. La próxima hora barata es {when_txt(nxt[0])}."
+        tip = T("Precio medio. La próxima hora barata es {when}.", when=when_txt(nxt[0]))
     else:
-        tip = "Precio medio."
+        tip = T("Precio medio.")
     if cheapest:
-        tip += f" La más barata: {when_txt(cheapest[0])} ({num(cheapest[1] * 100, 1)} cént)."
+        tip += T(" La más barata: {when} ({c} cént).", when=when_txt(cheapest[0]), c=num(cheapest[1] * 100, 1))
 
     day = dt.date.today() + dt.timedelta(days=view_day)
     has_tm = any(v is not None for v in day_prices(dt.date.today() + dt.timedelta(days=1)))
@@ -271,36 +302,44 @@ def draw():
             fenn.text(sub, size="small", color="faint"),
         ], padding=10, gap=2)
 
-    gpu_src = "real" if real else "estimada"
+    gpu_src = T("real") if real else T("estimada")
     app.page(fenn.column([
         fenn.grid(4, [
-            stat("AHORA", f"{w:.0f} W", f"{eur(per_h, 3)}/hora"),
-            stat("PRECIO", f"{num(p * 100, 1)} cént", f"kWh · luz {lv}" if live else "kWh · sin conexión",
-                 LEVEL_COLOR[lv]),
-            stat("HOY", eur(hoy_eur), f"{num(hoy_kwh, 2)} kWh"),
-            stat("ESTE MES", eur(mes_eur), f"{num(mes_kwh, 1)} kWh"),
+            stat(T("AHORA"), f"{w:.0f} W", T("{eur}/hora", eur=eur(per_h, 3))),
+            stat(T("PRECIO"), T("{c} cént", c=num(p * 100, 1)),
+                 T("kWh · luz {lv}", lv=T(lv)) if live else T("kWh · sin conexión"), LEVEL_COLOR[lv]),
+            stat(T("HOY"), eur(hoy_eur), f"{num(hoy_kwh, 2)} kWh"),
+            stat(T("ESTE MES"), eur(mes_eur), f"{num(mes_kwh, 1)} kWh"),
         ], gap=8),
         fenn.text(tip, size="small", wrap=True, color=LEVEL_COLOR[lv] if lv != "media" else "text"),
         fenn.row([
-            fenn.text("Precio PVPC por horas", size="small", color="dim", bold=True),
+            fenn.text(T("Precio PVPC por horas"), size="small", color="dim", bold=True),
             fenn.spacer(),
-            fenn.chips("dia", ["Hoy", "Mañana"] if has_tm else ["Hoy"], min(view_day, 1 if has_tm else 0)),
+            fenn.chips("dia", [T("Hoy"), T("Mañana")] if has_tm else [T("Hoy")], min(view_day, 1 if has_tm else 0)),
         ], align="center"),
         bars(day),
         fenn.divider(),
         fenn.row([
-            fenn.text(f"CPU {cw:.0f} W · GPU {gw:.0f} W ({gpu_src}) · fuente {int(cfg['eficiencia_fuente'] * 100)} %",
+            fenn.text(T("CPU {c} W · GPU {g} W ({src}) · fuente {e} %", c=f"{cw:.0f}", g=f"{gw:.0f}", src=gpu_src,
+                        e=int(cfg['eficiencia_fuente'] * 100)),
                       size="small", color="faint"),
             fenn.spacer(),
-            fenn.toggle("monitores", cfg["incluir_monitores"], label=f"Monitores ({cfg['monitores_w']} W)"),
+            fenn.toggle("monitores", cfg["incluir_monitores"], label=T("Monitores ({w} W)", w=cfg['monitores_w'])),
         ], align="center"),
-        fenn.text("Estimación. Ajusta los vatios en config.json (botón de engranaje). "
-                  "Precios: Red Eléctrica (PVPC)." + (f"  ⚠ {last_fetch['error']}" if last_fetch["error"] else ""),
-                  size="small", color="faint", wrap=True),
+        fenn.row([
+            fenn.text(T("Estimación. Ajusta los vatios en config.json (botón de engranaje). Precios: Red Eléctrica (PVPC).")
+                      + (f"  ⚠ {last_fetch['error']}" if last_fetch["error"] else ""),
+                      size="small", color="faint", wrap=True),
+            fenn.spacer(),
+            T.chips(),
+        ], align="center"),
     ], gap=10, scroll=True), actions=[
-        {"id": "refrescar", "icon": "arrow-clockwise", "tooltip": "Actualizar precios"},
-        {"id": "config", "icon": "gear", "tooltip": "Abrir config.json"},
+        {"id": "refrescar", "icon": "arrow-clockwise", "tooltip": T("Actualizar precios")},
+        {"id": "config", "icon": "gear", "tooltip": T("Abrir config.json")},
     ])
+
+
+T.on_change(lambda: draw())
 
 
 @app.on("dia")

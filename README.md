@@ -1,90 +1,99 @@
-# ⚡ Contador de luz: plugin para Fenn
+# ⚡ Power Cost Meter: a Fenn plugin
 
-Lo que gasta tu PC ahora mismo, en vatios y en euros, con el precio PVPC de cada hora (España).
+What your PC is drawing right now, in watts and in euros, with Spain's hourly PVPC electricity price.
 
-*Live PC power draw and electricity cost using Spain's hourly PVPC price (Red Eléctrica API).*
+*[Leer en español](README.es.md)*
 
-Plugin para la notch de [Fenn](https://fenn.click) (Windows). Id del plugin: `vd-luz`.
+Plugin for the [Fenn](https://fenn.click) notch (Windows). Plugin id: `vd-luz`.
 
-## Qué hace
+## What it does
 
-El plugin calcula cada 5 segundos cuántos vatios gasta tu ordenador y lo cruza con el
-**precio PVPC de esa hora** que publica Red Eléctrica de España. Así ves:
+Every 5 seconds the plugin works out how many watts your computer is using and combines it with
+the **PVPC price for that hour** published by Red Eléctrica de España. You see:
 
-- **Ahora**: vatios totales y lo que cuesta cada hora a este ritmo.
-- **Precio**: céntimos por kWh y si la luz está **barata, media o cara** comparada con el resto del día.
-- **Hoy** y **este mes**: kWh y euros acumulados.
-- Una gráfica de barras con las 24 horas de hoy (y de mañana cuando REE las publica, hacia las 20:15).
-- Un consejo: «ahora está cara, baja a las 03:00» o «buen momento para renders y descargas».
+- **Now**: total watts and what an hour at this rate costs.
+- **Price**: cents per kWh and whether power is **cheap, average or pricey** compared with the rest of the day.
+- **Today** and **this month**: kWh and euros so far.
+- A bar chart of today's 24 hours (and tomorrow's once REE publishes them, around 20:15).
+- A tip: "power is pricey right now, it drops at 03:00" or "a good time for renders and downloads".
 
-En la notch, el tile muestra lo que llevas gastado hoy y el rayo cambia de color según el precio.
+In the notch, the tile shows what you've spent today and the bolt changes colour with the price.
 
-## Detalles
+## Details
 
-- **GPU**: consumo real leído con `nvidia-smi` (si no hay NVIDIA, se estima en 25 W).
-- **CPU**: `consumo en reposo + carga × (potencia máxima − reposo)`.
-- **Resto del PC**: placa, RAM, discos y ventiladores (valor fijo).
-- Se divide por la **eficiencia de la fuente** y se suman los **monitores** (se pueden excluir desde la página).
+- **GPU**: real power read with `nvidia-smi` (without NVIDIA it's estimated at 25 W).
+- **CPU**: `idle power + load × (max power − idle)`.
+- **Rest of the PC**: motherboard, RAM, drives and fans (fixed value).
+- Divided by the **PSU efficiency**, plus the **monitors** (they can be excluded from the page).
 
-Todo es ajustable en `config.json`, que abres con el botón ⚙ de la página:
+Everything is adjustable in `config.json`, which you open with the ⚙ button on the page:
 
-| Clave | Por defecto | Qué es |
+| Key | Default | What it is |
 |---|---|---|
-| `cpu_ppt_w` | 76 | Potencia de la CPU a plena carga (W) |
-| `cpu_idle_w` | 12 | Potencia de la CPU en reposo (W) |
-| `resto_pc_w` | 40 | Placa, RAM, discos, ventiladores (W) |
-| `eficiencia_fuente` | 0.87 | Eficiencia de la fuente (0–1) |
-| `monitores_w` | 45 | Todos los monitores juntos (W) |
-| `incluir_monitores` | true | Sumar los monitores |
-| `precio_reserva` | 0.15 | €/kWh si no hay conexión |
+| `cpu_ppt_w` | 76 | CPU power at full load (W) |
+| `cpu_idle_w` | 12 | CPU power at idle (W) |
+| `resto_pc_w` | 40 | Motherboard, RAM, drives, fans (W) |
+| `eficiencia_fuente` | 0.87 | PSU efficiency (0–1) |
+| `monitores_w` | 45 | All monitors together (W) |
+| `incluir_monitores` | true | Add the monitors |
+| `precio_reserva` | 0.15 | €/kWh when offline |
 
-> Es una **estimación**. Para una cifra exacta necesitarías un enchufe medidor. El PVPC solo aplica si tienes
-> la tarifa regulada; con mercado libre, el precio por horas te sirve para saber cuándo es barato producir.
+> It's an **estimate**. For an exact figure you'd need a plug-in power meter. The PVPC only applies if you're
+> on Spain's regulated tariff; on other tariffs, the hourly price still tells you when power is cheap to produce.
 
-## Requisitos
+## Language
 
-- Windows 10 u 11 con [Fenn](https://fenn.click) 0.6 o posterior.
-- [Python 3.8+](https://www.python.org/downloads/windows/) disponible como `python` en el PATH.
-- `psutil` (para la carga de la CPU). Sin él, la CPU se estima con un valor fijo.
-- Opcional: tarjeta NVIDIA con `nvidia-smi` para medir el consumo real de la GPU.
+The interface is in **English** and **Spanish**. It follows your Windows display language
+(Spanish if Windows is in Spanish, English otherwise), and you can switch it any time with the
+**English / Español** chips at the bottom of the plugin's page.
 
-## Instalación
+## Requirements
 
-**Desde Fenn (recomendado)**
+- Windows 10 or 11 with [Fenn](https://fenn.click) 0.6 or later.
+- [Python 3.8+](https://www.python.org/downloads/windows/) available as `python` on the PATH.
+- `psutil` (for CPU load). Without it, the CPU is estimated with a fixed value.
+- Optional: an NVIDIA card with `nvidia-smi` to read the GPU's real power draw.
 
-1. En Fenn, abre la sección de **Plugins** y elige instalar desde un enlace de GitHub.
-2. Pega la dirección de este repositorio: `https://github.com/adrielmajo/fenn-contador-luz`.
-3. Acepta el aviso: los plugins se ejecutan con tus permisos, como cualquier programa.
-4. Instala la dependencia: `python -m pip install psutil`
+## Install
 
-**A mano**
+**From Fenn (recommended)**
 
-1. Descarga el ZIP de la última versión (**Releases**) o pulsa **Code → Download ZIP**.
-2. Copia la carpeta en `%APPDATA%\Fenn\plugins\vd-luz` (el nombre de la carpeta tiene que ser `vd-luz`).
-3. Fenn la detecta sola en unos segundos. Si no, reinícialo.
-4. Instala la dependencia: `python -m pip install psutil`
+1. In Fenn, open **Plugins** and choose to install from a GitHub link.
+2. Paste this repository's address: `https://github.com/adrielmajo/fenn-contador-luz`.
+3. Accept the notice: plugins run with your permissions, like any program.
+4. Install the dependency: `python -m pip install psutil`
 
-Para desinstalar, borra `%APPDATA%\Fenn\plugins\vd-luz` y sus datos en `%APPDATA%\Fenn\plugin-data\vd-luz`.
+**By hand**
 
-## Archivos
+1. Download the ZIP of the latest version (**Releases**) or click **Code → Download ZIP**.
+2. Copy the folder to `%APPDATA%\Fenn\plugins\vd-luz` (the folder must be named `vd-luz`).
+3. Fenn picks it up within a few seconds. If not, restart Fenn.
+4. Install the dependency: `python -m pip install psutil`
 
-| Archivo | Para qué |
+To uninstall, delete `%APPDATA%\Fenn\plugins\vd-luz` and its data in `%APPDATA%\Fenn\plugin-data\vd-luz`.
+
+## Files
+
+| File | What for |
 |---|---|
 | `LICENSE` | GNU GPL v3.0 |
-| `THIRD-PARTY-NOTICES.txt` | Licencia MIT del SDK `fenn.py` |
-| `fenn.py` | SDK de plugins de Fenn para Python (MIT) |
-| `main.py` | El plugin (lógica y vistas de la notch) |
-| `plugin.toml` | Manifiesto que lee Fenn (nombre, icono, comando, tamaño) |
-| `requirements.txt` | Dependencias de Python |
-| `win.py` | Utilidades de Windows con ctypes (ventanas, inactividad, portapapeles, papelera) |
+| `README.es.md` | This document in Spanish |
+| `README.md` | This document |
+| `THIRD-PARTY-NOTICES.txt` | MIT license of the `fenn.py` SDK |
+| `fenn.py` | Fenn's Python plugin SDK (MIT) |
+| `i18n.py` | English / Spanish interface texts |
+| `main.py` | The plugin (logic and notch views) |
+| `plugin.toml` | Manifest Fenn reads (name, icon, command, size) |
+| `requirements.txt` | Python dependencies |
+| `win.py` | Windows helpers with ctypes (windows, idle time, clipboard, Recycle Bin) |
 
-## Privacidad
+## Privacy
 
-Solo se conecta a `apidatos.ree.es` para descargar los precios públicos. No envía ningún dato tuyo.
+It only connects to `apidatos.ree.es` to download the public prices. It sends no data about you.
 
-## Licencia
+## License
 
-Código bajo **GNU GPL v3.0** (ver [LICENSE](LICENSE)). El archivo `fenn.py` es el SDK de plugins de Fenn,
-distribuido bajo licencia MIT (ver [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)).
+Code under **GNU GPL v3.0** (see [LICENSE](LICENSE)). `fenn.py` is Fenn's plugin SDK,
+distributed under the MIT license (see [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt)).
 
-Plugin no oficial: no está afiliado a Fenn ni a sus autores.
+Unofficial plugin: not affiliated with Fenn or its authors.

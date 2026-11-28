@@ -269,8 +269,11 @@ def ago(seconds):
     return f"{s // 86400} d"
 
 
+DEC = ","   # decimal mark; i18n sets "." for English
+
+
 def size_txt(n):
     for u in ("B", "KB", "MB", "GB"):
         if n < 1024 or u == "GB":
-            return f"{n:.0f} {u}" if u in ("B", "KB") else f"{n:.1f} {u}".replace(".", ",")
+            return f"{n:.0f} {u}" if u in ("B", "KB") else f"{n:.1f} {u}".replace(".", DEC)
         n /= 1024

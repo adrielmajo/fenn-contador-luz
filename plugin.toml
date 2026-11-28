@@ -7,4 +7,4 @@ run = ["python", "main.py"]
 page_size = [560, 470]
 description = "See how many watts your PC is using and what it costs right now, with Spain's hourly electricity price."
 author = "Vice Desk"
-version = "1.0.0"
+version = "1.1.0"
