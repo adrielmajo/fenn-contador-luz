@@ -1,10 +1,10 @@
 # Contador de luz: lo que gasta tu PC ahora mismo con el precio PVPC de cada hora.
 id = "vd-luz"
-name = "Contador de luz"
+name = "Power Cost Meter"
 icon = "lightning"
 size = "wide"
 run = ["python", "main.py"]
 page_size = [560, 470]
-description = "Vatios que gasta el PC ahora (GPU real por nvidia-smi, CPU estimada), euros de hoy y del mes con el precio PVPC hora a hora de Red Eléctrica, y cuándo será la próxima hora barata."
+description = "See how many watts your PC is using and what it costs right now, with Spain's hourly electricity price."
 author = "Vice Desk"
 version = "1.0.0"
